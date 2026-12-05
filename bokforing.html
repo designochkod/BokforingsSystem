@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Starta eget – kostnadskontroll</title>
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #182321;
+      background: #f3f6f4;
+      --green: #176b52;
+      --green-soft: #e7f3ee;
+      --line: #dfe6e2;
+      --muted: #66716e;
+      --red: #a23c38;
+      --white: #fff;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.45; }
+
+    header {
+      padding: 30px 20px;
+      color: white;
+      background: #153b30;
+    }
+
+    header h1 {
+      margin: 0 0 7px;
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      letter-spacing: -.04em;
+    }
+
+    header p { margin: 0; color: #d5e5dc; max-width: 760px; }
+    .wrap { width: min(1180px, calc(100% - 32px)); margin: auto; }
+    main { padding: 22px 0 44px; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(280px, 390px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel, .card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      box-shadow: 0 7px 25px rgba(21, 44, 35, .05);
+    }
+
+    .panel { padding: 18px; }
+    h2 { font-size: 1.08rem; margin: 0 0 14px; }
+    .group + .group { border-top: 1px solid var(--line); padding-top: 17px; margin-top: 17px; }
+    .field { display: grid; gap: 6px; margin-bottom: 12px; }
+    label { font-size: .86rem; font-weight: 650; }
+    .hint { font-size: .77rem; color: var(--muted); margin: 0; }
+
+    input, select {
+      width: 100%;
+      min-height: 41px;
+      padding: 8px 10px;
+      border: 1px solid #cbd5d0;
+      border-radius: 8px;
+      color: #182321;
+      background: white;
+      font: inherit;
+    }
+
+    input:focus, select:focus {
+      outline: 3px solid #176b5222;
+      border-color: var(--green);
+    }
+
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 0;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:focus-visible {
+      outline: 3px solid #176b5255;
+      outline-offset: 2px;
+    }
+
+    .primary { color: white; background: var(--green); }
+    .secondary { color: var(--green); background: var(--green-soft); }
+    .remove { color: var(--red); background: #f8e9e8; padding: 7px 9px; }
+    .status { min-height: 1.2em; margin: 8px 0 0; color: var(--muted); font-size: .78rem; }
+
+    .role {
+      padding: 12px;
+      margin: 10px 0;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fbfcfb;
+    }
+
+    .role-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 9px;
+    }
+
+    .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .role-grid .field { margin: 0; }
+    .results { display: grid; gap: 15px; }
+    .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .card { padding: 14px; min-width: 0; }
+    .kicker, .sub { color: var(--muted); font-size: .77rem; }
+    .value { font-size: clamp(1.05rem, 2.4vw, 1.5rem); font-weight: 800; margin-top: 6px; overflow-wrap: anywhere; }
+    .sub { margin-top: 5px; }
+    .positive { color: var(--green); }
+    .negative { color: var(--red); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; min-width: 700px; border-collapse: collapse; font-size: .82rem; }
+    th, td { text-align: right; white-space: nowrap; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-size: .74rem; }
+    th:first-child, td:first-child { text-align: left; }
+
+    .breakdown { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+    .breakdown div {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: .84rem;
+    }
+    .breakdown span { color: var(--muted); }
+    .note { color: var(--muted); font-size: .78rem; margin: 12px 0 0; }
+    .bar-track { height: 9px; margin-top: 12px; border-radius: 99px; background: #edf1ef; overflow: hidden; }
+    .bar { height: 100%; background: var(--green); transition: width .2s; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .cards { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 520px) {
+      .wrap { width: calc(100% - 22px); }
+      .cards { gap: 8px; }
+      .card, .panel { padding: 12px; }
+      .two, .role-grid, .breakdown { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Starta eget – kostnadskontroll</h1>
+      <p>Planera intäkter, personal och utgifter. Uppskattat kassaflöde och skattereservering.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="layout">
+      <aside class="panel">
+        <h2>Företag och intäkter</h2>
+
+        <div class="group">
+          <div class="field">
+            <label for="companyType">Företagsform</label>
+            <select id="companyType">
+              <option value="ab">Aktiebolag</option>
+              <option value="sole">Enskild näringsverksamhet</option>
+              <option value="hb">Handelsbolag / kommanditbolag</option>
+            </select>
+          </div>
+
+          <div class="two">
+            <div class="field">
+              <label for="capital">Startkapital (kr)</label>
+              <input id="capital" type="number" min="0" step="1000" value="300000">
+            </div>
+            <div class="field">
+              <label for="months">Prognos (månader)</label>
+              <input id="months" type="number" min="1" max="60" step="1" value="12">
+            </div>
+          </div>
+
+          <div class="two">
+            <div class="field">
+              <label for="revenue">Försäljning/mån exkl. moms</label>
+              <input id="revenue" type="number" min="0" step="1000" value="120000">
+            </div>
+            <div class="field">
+              <label for="growth">Intäktstillväxt/mån (%)</label>
+              <input id="growth" type="number" min="-100" max="100" step="0.1" value="0">
+            </div>
+          </div>
+
+          <div class="two">
+            <div class="field">
+              <label for="vatRate">Utgående moms</label>
+              <select id="vatRate">
+                <option value="25">25 %</option>
+                <option value="12">12 %</option>
+                <option value="6">6 %</option>
+                <option value="0">0 % / momsfri</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="taxRate">Bolagsskatt, AB (%)</label>
+              <input id="taxRate" type="number" min="0" max="100" step="0.1" value="20.6">
+            </div>
+          </div>
+
+          <p class="hint">Bolagsskatt används bara för aktiebolag. För enskild firma och handelsbolag används skatteantagandena nedan.</p>
+        </div>
+
+        <div class="group">
+          <h2>Ägare och näringsskatt</h2>
+
+          <div id="ownerFields">
+            <div class="field">
+              <label for="ownerIncomeTax">Ägarens uppskattade inkomstskatt på överskott (%)</label>
+              <input id="ownerIncomeTax" type="number" min="0" max="100" step="0.1" value="30">
+            </div>
+            <div class="field">
+              <label for="socialRate">Egenavgifter / särskild löneskatt (%)</label>
+              <input id="socialRate" type="number" min="0" max="100" step="0.01" value="28.97">
+            </div>
+            <p class="hint">Använd en egen uppskattad effektiv skattesats. Progressiv inkomstskatt, grundavdrag och individuella avdrag räknas inte fram här.</p>
+          </div>
+
+          <div class="field" id="partnersField" hidden>
+            <label for="partners">Antal delägare</label>
+            <input id="partners" type="number" min="1" step="1" value="2">
+            <p class="hint">Överskottet fördelas lika i kalkylen.</p>
+          </div>
+
+          <div class="field" id="ownerWithdrawalField">
+            <label for="ownerWithdrawal">Ägarens privata uttag per månad (kr)</label>
+            <input id="ownerWithdrawal" type="number" min="0" step="500" value="0">
+            <p class="hint">Uttag minskar kassan men räknas inte som lönekostnad eller minskar vinsten i enskild firma och handelsbolag.</p>
+          </div>
+        </div>
+
+        <div class="group">
+          <h2>Personal</h2>
+          <div id="roles"></div>
+          <button id="addRole" type="button" class="secondary">＋ Lägg till roll</button>
+
+          <div class="two" style="margin-top:12px">
+            <div class="field">
+              <label for="employerRate">Arbetsgivaravgift (%)</label>
+              <input id="employerRate" type="number" min="0" max="100" step="0.01" value="31.42">
+            </div>
+            <div class="field">
+              <label for="pensionRate">Pension/försäkring (%)</label>
+              <input id="pensionRate" type="number" min="0" max="100" step="0.1" value="0">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="holidayRate">Semesterkostnad, schablon (%)</label>
+            <input id="holidayRate" type="number" min="0" max="100" step="0.1" value="12">
+          </div>
+        </div>
+
+        <div class="group">
+          <h2>Övriga kostnader och moms</h2>
+          <div class="two">
+            <div class="field">
+              <label for="fixed">Fasta kostnader/mån</label>
+              <input id="fixed" type="number" min="0" step="500" value="15000">
+            </div>
+            <div class="field">
+              <label for="variable">Rörliga kostnader/mån</label>
+              <input id="variable" type="number" min="0" step="500" value="10000">
+            </div>
+          </div>
+
+          <div class="two">
+            <div class="field">
+              <label for="startup">Engångskostnad vid start</label>
+              <input id="startup" type="number" min="0" step="500" value="20000">
+            </div>
+            <div class="field">
+              <label for="buffer">Buffert/mån</label>
+              <input id="buffer" type="number" min="0" step="500" value="0">
+            </div>
+          </div>
+
+          <div class="two">
+            <div class="field">
+              <label for="paymentDelay">Kundbetalning dröjer (mån)</label>
+              <input id="paymentDelay" type="number" min="0" max="12" step="1" value="0">
+            </div>
+            <div class="field">
+              <label for="vatDeductible">Avdragsgill ingående moms (%)</label>
+              <input id="vatDeductible" type="number" min="0" max="100" step="1" value="100">
+            </div>
+          </div>
+          <p class="hint">Momsflödet är en uppskattning och antar samma momssats på försäljning och inköp.</p>
+        </div>
+
+        <div class="group">
+          <h2>Spara och flytta kalkylen</h2>
+          <p class="hint">Ändringar sparas automatiskt i den här webbläsaren.</p>
+          <div class="actions">
+            <button id="exportButton" type="button" class="primary">Exportera JSON</button>
+            <button id="importButton" type="button" class="secondary">Importera JSON</button>
+            <button id="resetButton" type="button" class="secondary">Återställ</button>
+            <input id="importFile" type="file" accept=".json,application/json" hidden>
+          </div>
+          <p id="saveStatus" class="status" aria-live="polite"></p>
+        </div>
+      </aside>
+
+      <section class="results">
+        <div class="cards">
+          <article class="card">
+            <div class="kicker">Kassa efter prognos</div>
+            <div class="value" id="endingCash">–</div>
+            <div class="sub">Efter uppskattade skattereserver och ägaruttag</div>
+          </article>
+          <article class="card">
+            <div class="kicker">Månatlig personalkostnad</div>
+            <div class="value" id="staffCost">–</div>
+            <div class="sub">Lön inklusive valda påslag</div>
+          </article>
+          <article class="card">
+            <div class="kicker">Skattereserv</div>
+            <div class="value" id="taxTotal">–</div>
+            <div class="sub" id="taxLabel">För hela prognosen</div>
+          </article>
+          <article class="card">
+            <div class="kicker">Kapitalets räckvidd</div>
+            <div class="value" id="runway">–</div>
+            <div class="sub">Till första månaden med negativ kassa</div>
+          </article>
+        </div>
+
+        <article class="panel">
+          <h2>Översikt</h2>
+          <div id="breakdown" class="breakdown"></div>
+          <div class="bar-track"><div id="cashBar" class="bar"></div></div>
+          <p id="barNote" class="note"></p>
+          <p id="taxExplanation" class="note"></p>
+        </article>
+
+        <article class="panel">
+          <h2>Månadsvis prognos</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Månad</th>
+                  <th>Intäkt exkl. moms</th>
+                  <th>Moms netto</th>
+                  <th>Personalkostnad</th>
+                  <th>Övrigt inkl. uttag</th>
+                  <th>Skattereserv</th>
+                  <th>Kassaflöde</th>
+                  <th>Kassa vid slut</th>
+                </tr>
+              </thead>
+              <tbody id="monthlyRows"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel">
+          <h2>Årsvis summering</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th>Intäkter</th>
+                  <th>Personalkostnad</th>
+                  <th>Övriga kostnader</th>
+                  <th>Resultat före skatt</th>
+                  <th>Skattereserv</th>
+                  <th>Kassaflöde</th>
+                </tr>
+              </thead>
+              <tbody id="yearRows"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "starta-eget-kostnadskontroll-v1";
+    const $ = id => document.getElementById(id);
+    const moneyFormat = new Intl.NumberFormat("sv-SE", {
+      style: "currency",
+      currency: "SEK",
+      maximumFractionDigits: 0
+    });
+
+    let roleIndex = 0;
+    let saveTimer;
+
+    function money(amount) {
+      return moneyFormat.format(Math.round(amount || 0));
+    }
+
+    function value(id, fallback = 0) {
+      const result = Number($(id).value);
+      return Number.isFinite(result) ? result : fallback;
+    }
+
+    function escapeHTML(text) {
+      return String(text).replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[character]);
+    }
+
+    function addRole(name = "", people = 1, salary = 35000, start = 1, shouldSave = true) {
+      roleIndex += 1;
+      const id = roleIndex;
+      const role = document.createElement("div");
+      role.className = "role";
+      role.dataset.id = String(id);
+      role.innerHTML = `
+        <div class="role-head">
+          <strong>Roll</strong>
+          <button class="remove" type="button">Ta bort</button>
+        </div>
+        <div class="field">
+          <label for="roleName${id}">Roll/titel</label>
+          <input id="roleName${id}" type="text" value="${escapeHTML(name)}" placeholder="Exempel: säljare">
+        </div>
+        <div class="role-grid">
+          <div class="field">
+            <label for="rolePeople${id}">Antal personer</label>
+            <input id="rolePeople${id}" type="number" min="0" step="1" value="${people}">
+          </div>
+          <div class="field">
+            <label for="roleSalary${id}">Bruttolön/person/mån</label>
+            <input id="roleSalary${id}" type="number" min="0" step="500" value="${salary}">
+          </div>
+          <div class="field">
+            <label for="roleStart${id}">Startmånad</label>
+            <input id="roleStart${id}" type="number" min="1" max="60" step="1" value="${start}">
+          </div>
+        </div>`;
+
+      role.querySelector(".remove").addEventListener("click", () => {
+        role.remove();
+        changed();
+      });
+
+      role.querySelectorAll("input").forEach(input => {
+        input.addEventListener("input", changed);
+        input.addEventListener("change", changed);
+      });
+
+      $("roles").appendChild(role);
+      if (shouldSave) changed();
+    }
+
+    function getRoles() {
+      return [...$("roles").querySelectorAll(".role")].map(element => {
+        const id = element.dataset.id;
+        return {
+          name: $(`roleName${id}`).value,
+          people: Math.max(0, Number($(`rolePeople${id}`).value) || 0),
+          salary: Math.max(0, Number($(`roleSalary${id}`).value) || 0),
+          start: Math.max(1, Number($(`roleStart${id}`).value) || 1)
+        };
+      });
+    }
+
+    function getFormData() {
+      const fields = {};
+      document.querySelectorAll("input[id], select[id]").forEach(element => {
+        if (element.id === "importFile") return;
+        if (element.closest(".role")) return;
+        fields[element.id] = element.value;
+      });
+
+      return {
+        version: 1,
+        savedAt: new Date().toISOString(),
+        fields,
+        roles: getRoles()
+      };
+    }
+
+    function applyFormData(data) {
+      if (!data || typeof data !== "object" || !data.fields || typeof data.fields !== "object") {
+        throw new Error("JSON-filen har inte rätt format.");
+      }
+
+      for (const [id, fieldValue] of Object.entries(data.fields)) {
+        const element = $(id);
+        if (!element || id === "importFile") continue;
+        if (typeof fieldValue === "string" || typeof fieldValue === "number") {
+          element.value = String(fieldValue);
+        }
+      }
+
+      $("roles").replaceChildren();
+      roleIndex = 0;
+
+      if (Array.isArray(data.roles)) {
+        data.roles.slice(0, 100).forEach(role => {
+          if (!role || typeof role !== "object") return;
+          addRole(
+            String(role.name ?? ""),
+            Math.max(0, Number(role.people) || 0),
+            Math.max(0, Number(role.salary) || 0),
+            Math.max(1, Number(role.start) || 1),
+            false
+          );
+        });
+      }
+
+      if ($("roles").children.length === 0) {
+        addRole("Anställd", 1, 35000, 1, false);
+      }
+
+      updateForm(false);
+      calculate();
+      saveData(false);
+    }
+
+    function saveData(showStatus = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(getFormData()));
+        if (showStatus) {
+          $("saveStatus").textContent = `Sparat lokalt ${new Date().toLocaleTimeString("sv-SE", {
+            hour: "2-digit",
+            minute: "2-digit"
+          })}`;
+        }
+      } catch {
+        $("saveStatus").textContent = "Kunde inte spara lokalt i den här webbläsaren.";
+      }
+    }
+
+    function changed() {
+      calculate();
+      $("saveStatus").textContent = "Sparar…";
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => saveData(), 180);
+    }
+
+    function loadSavedData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        applyFormData(JSON.parse(raw));
+        $("saveStatus").textContent = "Sparat lokalt – kalkylen återställd.";
+        return true;
+      } catch {
+        $("saveStatus").textContent = "Kunde inte läsa sparade data. Standardvärden används.";
+        return false;
+      }
+    }
+
+    function updateForm(shouldCalculate = true) {
+      const type = $("companyType").value;
+      const isAB = type === "ab";
+
+      $("ownerFields").hidden = isAB;
+      $("ownerWithdrawalField").hidden = isAB;
+      $("partnersField").hidden = type !== "hb";
+      $("taxLabel").textContent = isAB
+        ? "Bolagsskatt på uppskattad vinst"
+        : "Inkomstskatt och sociala avgifter, uppskattat";
+
+      if (shouldCalculate) changed();
+    }
+
+    function calculate() {
+      const type = $("companyType").value;
+      const months = Math.max(1, Math.min(60, Math.floor(value("months", 12))));
+      const capital = Math.max(0, value("capital"));
+      const baseRevenue = Math.max(0, value("revenue"));
+      const growth = value("growth") / 100;
+      const vat = value("vatRate") / 100;
+      const corpTax = Math.max(0, value("taxRate")) / 100;
+      const ownerTax = Math.max(0, value("ownerIncomeTax")) / 100;
+      const socialRate = Math.max(0, value("socialRate")) / 100;
+      const employerRate = Math.max(0, value("employerRate")) / 100;
+      const pensionRate = Math.max(0, value("pensionRate")) / 100;
+      const holidayRate = Math.max(0, value("holidayRate")) / 100;
+      const fixed = Math.max(0, value("fixed"));
+      const variable = Math.max(0, value("variable"));
+      const startup = Math.max(0, value("startup"));
+      const buffer = Math.max(0, value("buffer"));
+      const delay = Math.max(0, Math.min(12, Math.floor(value("paymentDelay"))));
+      const deductible = Math.max(0, Math.min(100, value("vatDeductible"))) / 100;
+      const ownerWithdrawal = type === "ab" ? 0 : Math.max(0, value("ownerWithdrawal"));
+      const roles = getRoles();
+      const revenues = Array.from({ length: months }, (_, index) =>
+        baseRevenue * Math.pow(1 + growth, index)
+      );
+
+      let cash = capital;
+      let totalStaff = 0;
+      let totalTax = 0;
+      let cumulativeProfit = 0;
+      let firstNegativeMonth = null;
+      const rows = [];
+
+      for (let month = 1; month <= months; month += 1) {
+        const revenue = revenues[month - 1];
+        const collectedRevenue = month - delay >= 1
+          ? revenues[month - delay - 1]
+          : 0;
+
+        const wages = roles.reduce((sum, role) =>
+          sum + (month >= role.start ? role.people * role.salary : 0), 0);
+
+        const staffCost = wages * (1 + employerRate + pensionRate + holidayRate);
+        const operatingCosts = fixed + variable;
+        const otherCosts = operatingCosts + buffer + (month === 1 ? startup : 0);
+        const inputVat = operatingCosts * vat * deductible;
+        const outputVat = collectedRevenue * vat;
+        const netVat = outputVat - inputVat;
+        const profit = revenue - staffCost - operatingCosts - (month === 1 ? startup : 0);
+        cumulativeProfit += profit;
+
+        const rate = type === "ab" ? corpTax : ownerTax + socialRate;
+        const taxReserve = Math.max(0, profit) * rate;
+        const ownerCost = ownerWithdrawal;
+        const cashFlow = collectedRevenue + outputVat - inputVat - staffCost
+          - otherCosts - taxReserve - ownerCost;
+
+        cash += cashFlow;
+        totalStaff += staffCost;
+        totalTax += taxReserve;
+
+        if (firstNegativeMonth === null && cash < 0) {
+          firstNegativeMonth = month;
+        }
+
+        rows.push({
+          month,
+          revenue,
+          netVat,
+          staffCost,
+          other: otherCosts + ownerCost,
+          profit,
+          taxReserve,
+          cashFlow,
+          cash
+        });
+      }
+
+      render({
+        rows,
+        capital,
+        totalStaff,
+        totalTax,
+        cumulativeProfit,
+        firstNegativeMonth,
+        months,
+        type,
+        owners: Math.max(1, Math.floor(value("partners", 2)))
+      });
+    }
+
+    function render(data) {
+      const {
+        rows, capital, totalStaff, totalTax, cumulativeProfit,
+        firstNegativeMonth, months, type, owners
+      } = data;
+
+      const endingCash = rows.at(-1)?.cash ?? capital;
+      $("endingCash").textContent = money(endingCash);
+      $("endingCash").className = `value ${endingCash >= 0 ? "positive" : "negative"}`;
+      $("staffCost").textContent = money(totalStaff / months);
+      $("taxTotal").textContent = money(totalTax);
+      $("runway").textContent = firstNegativeMonth === null
+        ? `Minst ${months} mån`
+        : `${firstNegativeMonth} mån`;
+      $("runway").className = `value ${firstNegativeMonth === null ? "positive" : "negative"}`;
+
+      const totalRevenue = rows.reduce((sum, row) => sum + row.revenue, 0);
+      const totalOther = rows.reduce((sum, row) => sum + row.other, 0);
+      const totalVat = rows.reduce((sum, row) => sum + row.netVat, 0);
+
+      const lines = [
+        ["Omsättning exkl. moms", money(totalRevenue)],
+        ["Personalkostnader", money(totalStaff)],
+        ["Övriga kostnader och ägaruttag", money(totalOther)],
+        ["Uppskattat momsnetto", money(totalVat)],
+        ["Resultat före ägarens personliga skatt", money(cumulativeProfit)],
+        ["Skattereservering", money(totalTax)],
+        ["Förändring i kassa", money(endingCash - capital)],
+        ["Lägsta beräknade kassabehållning", money(Math.min(...rows.map(row => row.cash), capital))]
+      ];
+
+      $("breakdown").innerHTML = lines
+        .map(([label, amount]) => `<div><span>${label}</span><strong>${amount}</strong></div>`)
+        .join("");
+
+      const max = Math.max(1, capital, endingCash);
+      $("cashBar").style.width = `${Math.max(0, Math.min(100, endingCash / max * 100))}%`;
+      $("cashBar").style.background = endingCash >= 0 ? "var(--green)" : "var(--red)";
+      $("barNote").textContent = firstNegativeMonth === null
+        ? `Ingen negativ kassa under prognosen. Slutligt saldo: ${money(endingCash)}.`
+        : `Kassan blir negativ första gången under månad ${firstNegativeMonth}. Slutligt saldo: ${money(endingCash)}.`;
+
+      if (type === "ab") {
+        $("taxExplanation").textContent =
+          "Aktiebolag: reserveringen är bolagsskatt på positivt månadsresultat. Ägarlön hanteras som personalkostnad om den läggs till som en personalroll. Utdelning och ägarens privata skatt på lön ingår inte.";
+      } else if (type === "sole") {
+        $("taxExplanation").textContent =
+          "Enskild näringsverksamhet: uppskattad inkomstskatt och egenavgifter beräknas på positivt överskott, inte på egna uttag. Ägaruttag påverkar kassan men inte resultatet.";
+      } else {
+        $("taxExplanation").textContent =
+          `Handelsbolag: överskottet fördelas lika mellan ${owners} delägare i denna uppskattning. Skattereserven omfattar ägarnas uppskattade inkomstskatt och sociala avgifter.`;
+      }
+
+      $("monthlyRows").innerHTML = rows.map(row => `
+        <tr>
+          <td>Månad ${row.month}</td>
+          <td>${money(row.revenue)}</td>
+          <td>${money(row.netVat)}</td>
+          <td>${money(row.staffCost)}</td>
+          <td>${money(row.other)}</td>
+          <td>${money(row.taxReserve)}</td>
+          <td class="${row.cashFlow >= 0 ? "positive" : "negative"}">${money(row.cashFlow)}</td>
+          <td class="${row.cash >= 0 ? "positive" : "negative"}">${money(row.cash)}</td>
+        </tr>
+      `).join("");
+
+      const years = new Map();
+
+      for (const row of rows) {
+        const year = Math.ceil(row.month / 12);
+        if (!years.has(year)) {
+          years.set(year, {
+            revenue: 0,
+            staff: 0,
+            other: 0,
+            profit: 0,
+            tax: 0,
+            cashFlow: 0
+          });
+        }
+
+        const item = years.get(year);
+        item.revenue += row.revenue;
+        item.staff += row.staffCost;
+        item.other += row.other;
+        item.profit += row.profit;
+        item.tax += row.taxReserve;
+        item.cashFlow += row.cashFlow;
+      }
+
+      $("yearRows").innerHTML = [...years.entries()].map(([year, item]) => `
+        <tr>
+          <td>År ${year}</td>
+          <td>${money(item.revenue)}</td>
+          <td>${money(item.staff)}</td>
+          <td>${money(item.other)}</td>
+          <td>${money(item.profit)}</td>
+          <td>${money(item.tax)}</td>
+          <td class="${item.cashFlow >= 0 ? "positive" : "negative"}">${money(item.cashFlow)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function exportJSON() {
+      const data = getFormData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: "application/json"
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `starta-eget-kalkyl-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      $("saveStatus").textContent = "JSON-filen har exporterats.";
+    }
+
+    async function importJSON(file) {
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        applyFormData(data);
+        $("saveStatus").textContent = "JSON-filen har importerats och sparats lokalt.";
+      } catch (error) {
+        $("saveStatus").textContent = error instanceof SyntaxError
+          ? "Filen är inte giltig JSON."
+          : error.message || "Kunde inte importera filen.";
+      }
+
+      $("importFile").value = "";
+    }
+
+    function resetApp() {
+      const confirmed = confirm("Återställa kalkylen och ta bort lokalt sparade data?");
+      if (!confirmed) return;
+
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+
+    document.querySelectorAll("input[id], select[id]").forEach(element => {
+      if (element.id === "importFile") return;
+      element.addEventListener("input", changed);
+      element.addEventListener("change", changed);
+    });
+
+    $("companyType").addEventListener("change", () => updateForm());
+    $("addRole").addEventListener("click", () => addRole());
+    $("exportButton").addEventListener("click", exportJSON);
+    $("importButton").addEventListener("click", () => $("importFile").click());
+    $("importFile").addEventListener("change", event => importJSON(event.target.files[0]));
+    $("resetButton").addEventListener("click", resetApp);
+
+    if (!loadSavedData()) {
+      addRole("Anställd", 1, 35000, 1, false);
+      updateForm(false);
+      calculate();
+      saveData(false);
+    }
+  </script>
+</body>
+</html>
